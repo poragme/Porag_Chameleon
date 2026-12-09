@@ -235,10 +235,24 @@ function zoneAt(map, x, z) {
     }
     return map.zones[0];
 }
+/* Are two hex colours close enough to count as camouflaged?
+   (A painted body never shades exactly like textured ground, so the game
+   accepts a near match — each channel within tolerance.) */
+function hexRGB(h) {
+    var n = parseInt(String(h).slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function colorsClose(a, b, tol) {
+    if (a === b) return true;
+    tol = tol || 36;
+    var ca = hexRGB(a), cb = hexRGB(b);
+    return Math.abs(ca[0] - cb[0]) <= tol && Math.abs(ca[1] - cb[1]) <= tol && Math.abs(ca[2] - cb[2]) <= tol;
+}
 
 var PoragLogic = { mulberry32: mulberry32, clamp: clamp, dist2d: dist2d, THEMES: THEMES,
     MAPS_PER_THEME: MAPS_PER_THEME, WORLD: WORLD, HALF: HALF, genMap: genMap,
     collides: collides, moveCircle: moveCircle, losBlocked: losBlocked, zoneAt: zoneAt,
+    colorsClose: colorsClose,
     pointInRect: pointInRect, rectsOverlap: rectsOverlap };
 if (typeof module !== 'undefined' && module.exports) module.exports = PoragLogic;
 if (typeof window !== 'undefined') window.PoragLogic = PoragLogic;

@@ -56,6 +56,22 @@
                font-size:16px; font-weight:800; box-shadow:0 4px 14px rgba(0,0,0,.4); }
   #btn-paint small { display:block; font-size:10px; font-weight:600; opacity:.85; }
   #swatch { width:22px; height:22px; border-radius:50%; margin:2px auto 0; border:2px solid #fff; background:#888; }
+  #btn-color { position:fixed; right:136px; bottom:44px; width:68px; height:68px; border-radius:50%; z-index:41; display:none;
+               background:#34495e; border:3px solid rgba(255,255,255,.55); color:#fff; cursor:pointer;
+               font-size:12px; font-weight:800; box-shadow:0 4px 14px rgba(0,0,0,.4); }
+  #minimap { position:fixed; top:60px; right:10px; width:132px; height:132px; z-index:40; display:none;
+             border-radius:12px; border:2px solid rgba(255,255,255,.45); background:rgba(10,16,10,.55); }
+  /* colour picker panel */
+  #color-panel { position:fixed; left:50%; bottom:14px; transform:translateX(-50%); z-index:70; width:min(560px, 94vw);
+                 background:rgba(12,18,12,.94); border:1px solid rgba(255,255,255,.25); border-radius:16px;
+                 padding:14px 16px; color:#fff; }
+  #color-panel h3 { font-size:15px; margin-bottom:8px; }
+  #color-panel .row { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+  .chip { width:40px; height:40px; border-radius:10px; border:2px solid rgba(255,255,255,.35); cursor:pointer; }
+  .chip.sel { border-color:#fff; box-shadow:0 0 0 2px #0B7A55; }
+  #custom-color { width:52px; height:40px; border:none; background:none; cursor:pointer; }
+  #btn-apply-color { background:#0B7A55; color:#fff; border:none; border-radius:10px; padding:10px 22px; font-size:15px; font-weight:700; cursor:pointer; }
+  #btn-close-color { background:rgba(255,255,255,.14); color:#fff; border:none; border-radius:10px; padding:10px 18px; font-size:15px; font-weight:600; cursor:pointer; margin-left:8px; }
   /* overlay */
   #overlay { position:fixed; inset:0; z-index:60; background:rgba(6,10,6,.72); display:flex; flex-direction:column;
              align-items:center; justify-content:center; color:#fff; padding:20px; }
@@ -82,7 +98,21 @@
 <div id="banner"></div>
 <div id="hint" class="hidden"></div>
 <div id="stick"><div id="knob"></div></div>
+<canvas id="minimap" width="264" height="264"></canvas>
 <button id="btn-paint">PAINT<div id="swatch"></div><small>copy colour</small></button>
+<button id="btn-color">COLOUR</button>
+
+<div id="color-panel" class="hidden">
+  <h3>Colours that match this map (tap one, then USE)</h3>
+  <div class="row" id="match-colors"></div>
+  <h3>Or pick any colour you like</h3>
+  <div class="row" id="preset-colors"></div>
+  <div>
+    <input type="color" id="custom-color" value="#ff5252">
+    <button id="btn-apply-color">USE THIS COLOUR</button>
+    <button id="btn-close-color">Close</button>
+  </div>
+</div>
 
 <div id="scr-title" class="screen">
   <h1 class="logo">PORAG <span>CHAMELEON</span></h1>
@@ -91,12 +121,13 @@
     <b>How to play</b><br>
     1. You get 20 seconds to hide in a big village map with real houses.<br>
     2. Stand on a floor, road or carpet and tap <b>PAINT</b> — or use a paint pot — to copy its colour.<br>
-    3. If your colour matches the ground under you, seekers can barely see you. Stay still!<br>
-    4. Spotted? Run! Reach the <b>BASE</b> pad before the seeker catches you.<br>
-    5. Survive until the timer ends to win. 50 maps to beat.
+    3. Tap <b>COLOUR</b> to choose any colour yourself. Near-matching colours still blend!<br>
+    4. The <b>map at the top-right</b> shows everyone: white = you, green = your 7 friends, red = the 3 seekers.<br>
+    5. Spotted? Run! Reach the <b>BASE</b> pad before the seeker catches you. Survive to win. 50 maps to beat.
   </div>
   <button class="bigbtn" id="btn-play">PLAY</button>
   <button class="ghostbtn" id="btn-maps">ALL 50 MAPS</button>
+  <button class="ghostbtn" id="btn-shadows">SHADOWS: ON</button>
   <div class="foot">No ads · No internet needed · A Porag Apps game</div>
 </div>
 

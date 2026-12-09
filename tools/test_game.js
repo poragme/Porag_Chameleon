@@ -3,7 +3,8 @@
 const fs = require('fs'), vm = require('vm');
 
 function fakeCtx() {
-    return new Proxy({}, { get: (t, k) => (k === 'canvas' ? {} : function () {}) });
+    const base = { createLinearGradient: () => ({ addColorStop() {} }), measureText: () => ({ width: 10 }) };
+    return new Proxy(base, { get: (t, k) => (k in t ? t[k] : function () {}) });
 }
 function fakeEl() {
     const el = {
@@ -25,15 +26,23 @@ class V3 { constructor() { this.x = 0; this.y = 0; this.z = 0; } set(x, y, z) { 
 class Obj3 {
     constructor() { this.position = new V3(); this.rotation = new V3(); this.scale = new V3(); this.children = []; this.userData = {}; }
     add(c) { this.children.push(c); } remove(c) {}
+    updateMatrix() {}
+    updateMatrixWorld() {}
+    traverse(cb) { cb(this); this.children.forEach(c => c.traverse ? c.traverse(cb) : cb(c)); }
 }
 class Color { constructor(c) { this.c = c; } set(c) { this.c = c; } }
 class Mat { constructor(o) { Object.assign(this, o || {}); this.color = new Color(); } clone() { return new Mat(); } }
 class Tex { constructor() { this.repeat = { set() {} }; } clone() { return new Tex(); } }
 const THREE = {
-    WebGLRenderer: class { constructor() { this.domElement = fakeEl(); } setPixelRatio() {} setSize() {} render() {} },
+    WebGLRenderer: class { constructor() { this.domElement = fakeEl(); this.shadowMap = {}; } setPixelRatio() {} setSize() {} render() {} },
+    PCFSoftShadowMap: 1, BackSide: 1,
     Scene: class extends Obj3 { constructor() { super(); this.background = null; this.fog = null; } },
     PerspectiveCamera: class extends Obj3 { lookAt() {} updateProjectionMatrix() {} },
-    HemisphereLight: class extends Obj3 {}, DirectionalLight: class extends Obj3 {},
+    HemisphereLight: class extends Obj3 {},
+    DirectionalLight: class extends Obj3 { constructor() { super(); this.shadow = { mapSize: { set() {} }, camera: {} }; this.target = new Obj3(); } },
+    PointLight: class extends Obj3 {},
+    Object3D: Obj3,
+    InstancedMesh: class extends Obj3 { constructor() { super(); this.isInstancedMesh = true; this.instanceColor = null; } setMatrixAt() {} setColorAt() {} },
     CanvasTexture: class extends Tex {}, RepeatWrapping: 1,
     MeshLambertMaterial: Mat, MeshBasicMaterial: Mat,
     BoxGeometry: class { constructor() { this.parameters = { height: 1 }; } },
@@ -45,7 +54,7 @@ const THREE = {
     SphereGeometry: class { constructor() { this.parameters = { height: 1 }; } },
     ShapeGeometry: class { constructor() { this.parameters = { height: 1 }; } },
     Shape: class { moveTo() {} lineTo() {} },
-    Group: Obj3, Mesh: class extends Obj3 { constructor(g, m) { super(); this.geometry = g; this.material = m; } }, Color: Color,
+    Group: Obj3, Mesh: class extends Obj3 { constructor(g, m) { super(); this.isMesh = true; this.geometry = g; this.material = m; } }, Color: Color,
     Fog: class {}, Clock: class { constructor() { this.elapsedTime = 0; } getDelta() { this.elapsedTime += 0.016; return 0.016; } },
     AdditiveBlending: 1, DoubleSide: 1
 };
