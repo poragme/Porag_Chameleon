@@ -62,7 +62,13 @@
   #minimap { position:fixed; top:58px; right:10px; width:168px; height:168px; z-index:40; display:none;
              border-radius:12px; border:2px solid rgba(255,255,255,.55); background:rgba(10,16,10,.55); }
   /* big live map */
-  #bigmap-canvas { width:min(92vw, 500px); aspect-ratio:1; border-radius:14px; border:2px solid rgba(255,255,255,.4); background:#1E2B1A; touch-action:none; }
+  #bigmap { padding-top:10px; }
+  #bigmap-canvas { width:min(92vw, 500px, 54vh); aspect-ratio:1; border-radius:14px; border:2px solid rgba(255,255,255,.4); background:#1E2B1A; touch-action:none; }
+  @media (orientation: landscape) {
+    #bigmap h1 { font-size:26px; margin-bottom:2px; }
+    #bigmap .sub { font-size:13px; margin-bottom:8px; }
+    #map-status { display:grid; grid-template-columns:1fr 1fr; gap:1px 18px; font-size:13.5px; }
+  }
   #map-status { text-align:left; width:min(92vw, 500px); margin:12px auto 0; font-size:14.5px; line-height:1.55; }
   #map-status .st-row { display:flex; align-items:center; gap:8px; }
   .dot { width:11px; height:11px; border-radius:50%; flex:none; }

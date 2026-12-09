@@ -830,14 +830,18 @@ function drawMapTo(ctx, S, detailed) {
         if (stroke) { ctx.lineWidth = Math.max(2, S * 0.008); ctx.strokeStyle = stroke; ctx.stroke(); }
     }
     function label(x, z, txt, dy) {
-        ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold ' + Math.round(S * 0.032) + 'px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(txt, (x + L.HALF) * k, (z + L.HALF) * k + dy);
+        ctx.font = 'bold ' + Math.round(S * 0.034) + 'px sans-serif'; ctx.textAlign = 'center';
+        var lx = (x + L.HALF) * k, ly = (z + L.HALF) * k + dy;
+        ctx.lineWidth = Math.max(3, S * 0.01); ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+        ctx.strokeText(txt, lx, ly);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(txt, lx, ly);
     }
-    var pr = detailed ? S * 0.021 : S * 0.03, hr = detailed ? S * 0.017 : S * 0.023, sr = detailed ? S * 0.019 : S * 0.027;
+    var pr = detailed ? S * 0.022 : S * 0.03, hr = detailed ? S * 0.02 : S * 0.023, sr = detailed ? S * 0.023 : S * 0.027;
     hiders.forEach(function (h) {
         if (h.caught) return;
-        dot(h.pos.x, h.pos.z, hr, h.safe ? '#A9CCE3' : '#58D68D');
-        if (detailed) label(h.pos.x, h.pos.z, String(h.idx), -hr - 4);
+        dot(h.pos.x, h.pos.z, hr, h.safe ? '#A9CCE3' : '#58D68D', 'rgba(0,0,0,0.55)');
+        if (detailed) label(h.pos.x, h.pos.z, String(h.idx), -hr - 5);
     });
     seekers.forEach(function (s) {
         // facing tick so you can see which way each seeker looks
