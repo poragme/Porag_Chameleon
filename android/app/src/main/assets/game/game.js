@@ -435,36 +435,25 @@ function setBodySurface(grp, color, texKind) {
     t.needsUpdate = true; t.repeat.set(1.3, 1.3);
     m.map = t; m.color.set(color); m.needsUpdate = true;
 }
-function makePerson(bodyColor, capColor, opts) {
-    opts = opts || {};
+/* One plain figure, ONE colour over the whole body — no cap, no clothes.
+   Painting repaints everything: head, arms, legs, hands. */
+var WHITE = '#F2F2F2';
+function makePerson(bodyColor) {
     var g = new THREE.Group();
     var bodyMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(bodyColor) });
-    var pants = solidMat(opts.pants || '#2E3440'), skin = solidMat('#E8B98A');
-    var hair = solidMat(opts.hair || '#3A2A1A');
-    var lLeg = limb(LEG_GEO, pants, -0.19, 0.98, 0), rLeg = limb(LEG_GEO, pants, 0.19, 0.98, 0);
-    var shoeM = solidMat('#1C1C1C');
-    [lLeg, rLeg].forEach(function (leg) { leg.add(box(0.27, 0.13, 0.46, shoeM, 0, -0.93, 0.07)); });
+    var lLeg = limb(LEG_GEO, bodyMat, -0.19, 0.98, 0), rLeg = limb(LEG_GEO, bodyMat, 0.19, 0.98, 0);
+    [lLeg, rLeg].forEach(function (leg) { leg.add(box(0.27, 0.13, 0.46, bodyMat, 0, -0.93, 0.07)); });
     g.add(lLeg); g.add(rLeg);
     var torso = new THREE.Mesh(TORSO_GEO, bodyMat); torso.position.y = 1.5; g.add(torso);
     var shoulders = new THREE.Mesh(new THREE.SphereGeometry(0.335, 10, 8), bodyMat);
     shoulders.scale.set(1.12, 0.55, 0.8); shoulders.position.y = 2.0; g.add(shoulders);
     var lArm = limb(ARM_GEO, bodyMat, -0.47, 1.94, 0), rArm = limb(ARM_GEO, bodyMat, 0.47, 1.94, 0);
-    [lArm, rArm].forEach(function (arm) { var hand = new THREE.Mesh(new THREE.SphereGeometry(0.1, 7, 6), skin); hand.position.y = -0.88; arm.add(hand); });
+    [lArm, rArm].forEach(function (arm) { var hand = new THREE.Mesh(new THREE.SphereGeometry(0.1, 7, 6), bodyMat); hand.position.y = -0.88; arm.add(hand); });
     g.add(lArm); g.add(rArm);
-    var neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.2, 7), skin); neck.position.y = 2.12; g.add(neck);
-    var head = new THREE.Mesh(HEAD_GEO, skin); head.position.y = 2.44; g.add(head);
-    var hairM = new THREE.Mesh(new THREE.SphereGeometry(0.355, 12, 10), hair);
-    hairM.scale.set(1, 0.78, 1); hairM.position.set(0, 2.56, -0.03); g.add(hairM);
-    [-0.12, 0.12].forEach(function (ex) {
-        var eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 5), solidMat('#182018'));
-        eye.position.set(ex, 2.47, 0.315); g.add(eye);
-    });
-    if (capColor) {
-        var cap = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.38, 0.15, 10), solidMat(capColor));
-        cap.position.y = 2.72; g.add(cap);
-        g.add(box(0.55, 0.06, 0.42, solidMat(capColor), 0, 2.66, 0.5));
-    }
-    if (opts.glasses) g.add(box(0.52, 0.13, 0.08, solidMat('#101418'), 0, 2.48, 0.32));
+    var neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.2, 7), bodyMat); neck.position.y = 2.12; g.add(neck);
+    var head = new THREE.Mesh(HEAD_GEO, bodyMat); head.position.y = 2.44; g.add(head);
+    var nose = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.22, 6), bodyMat);
+    nose.rotation.x = Math.PI / 2; nose.position.set(0, 2.42, 0.38); g.add(nose);
     var shadow = new THREE.Mesh(new THREE.CircleGeometry(0.85, 14), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.26, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.04; shadow.userData.noShadow = true; g.add(shadow);
     g.userData.bodyMat = bodyMat;
@@ -472,6 +461,14 @@ function makePerson(bodyColor, capColor, opts) {
     g.userData.walk = 0;
     applyShadows(g);
     return g;
+}
+/* floating marker visible THROUGH walls, so nobody is ever lost */
+function addMarker(grp, color) {
+    var m = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 7),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(color), depthTest: false, transparent: true, opacity: 0.92 }));
+    m.position.y = 3.35; m.renderOrder = 999; m.userData.noShadow = true;
+    grp.add(m);
+    return m;
 }
 function animatePerson(grp, moving, dt, speed) {
     var u = grp.userData, lm = u.limbs;
@@ -484,7 +481,8 @@ function animatePerson(grp, moving, dt, speed) {
     lm.rArm.rotation.x += (s * 0.8 - lm.rArm.rotation.x) * ease;
 }
 function makeSeeker() {
-    var g = makePerson('#232B38', '#C0392B', { pants: '#1B222C', hair: '#101418', glasses: true });
+    var g = makePerson('#C62828');
+    setBodySurface(g, '#C62828', 'flat');
     var coneMat = new THREE.MeshBasicMaterial({ color: 0xFFEC9E, transparent: true, opacity: 0.15, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
     var cone = new THREE.Mesh(new THREE.ConeGeometry(6.8, 17, 18, 1, true), coneMat);
     cone.rotation.x = Math.PI / 2;
@@ -493,11 +491,19 @@ function makeSeeker() {
     g.add(cone);
     g.userData.cone = cone;
     g.userData.limbs.rArm.add(box(0.15, 0.15, 0.5, solidMat('#F4D03F'), 0, -0.85, 0.25));
+    addMarker(g, '#FF1744');
     return g;
 }
-var NPC_COLORS = ['#7D3C98', '#CA6F1E', '#1F618D', '#935116', '#707B7C', '#784212', '#616A6B'];
 function makeHider(i) {
-    return makePerson(NPC_COLORS[i % NPC_COLORS.length], null, { hair: ['#101010', '#4A2E14', '#6E4A2A', '#2A2A2A'][i % 4] });
+    var g = makePerson(WHITE);
+    setBodySurface(g, WHITE, 'flat');
+    addMarker(g, '#2ECC71');
+    return g;
+}
+function paintHider(h) {
+    var z = L.zoneAt(map, h.spot.x, h.spot.z);
+    h.color = z.color;
+    setBodySurface(h.grp, z.color, z.tex);
 }
 
 /* ---------------- game state ---------------- */
@@ -509,6 +515,8 @@ var playerMeter = 0, hidersAlive = 7;
 var player = null, playerPos = { x: 0, z: 0 }, playerFace = 0, playerMoving = false, playerColor = '#888888';
 var playerChar = { isPlayer: true, pos: playerPos, moving: false, blended: false, safe: false, caught: false };
 var seekers = [], hiders = [];
+var events = [];
+function logEvent(txt) { events.unshift(txt); if (events.length > 6) events.pop(); }
 var HIDE_TIME = 20, SEEK_TIME = 90;
 var camYaw = 2.4, camPitch = 0.42;
 
@@ -520,9 +528,9 @@ function startMap(gi) {
     if (player) scene.remove(player);
     hiders.forEach(function (h) { scene.remove(h.grp); });
     seekers.forEach(function (s) { scene.remove(s.grp); });
-    playerColor = map.theme.ground;
-    player = makePerson(playerColor, '#0B7A55', {});
-    setBodySurface(player, playerColor, map.theme.groundTex);
+    playerColor = WHITE;
+    player = makePerson(WHITE);
+    setBodySurface(player, WHITE, 'flat');
     playerPos = { x: map.spawn.x, z: map.spawn.z };
     playerChar.pos = playerPos; playerChar.caught = false; playerChar.safe = false;
     playerFace = Math.atan2(0 - playerPos.x, 0 - playerPos.z);
@@ -540,9 +548,8 @@ function startMap(gi) {
         if (L.collides(map.walls, map.trees, spot.x, spot.z, 0.8)) spot = { x: zn.x, z: zn.z };
         grp.position.set(wp[0], 0, wp[1]);
         scene.add(grp);
-        hiders.push({ grp: grp, pos: { x: wp[0], z: wp[1] }, face: Math.random() * 6.28, color: zn.color,
+        hiders.push({ grp: grp, pos: { x: wp[0], z: wp[1] }, face: Math.random() * 6.28, color: WHITE, idx: i + 1,
                       state: 'goto', spot: spot, moving: false, safe: false, caught: false, isPlayer: false, blended: false });
-        setBodySurface(grp, zn.color, zn.tex);
     }
     hidersAlive = 7;
     seekers = [];
@@ -551,10 +558,11 @@ function startMap(gi) {
         var post = map.posts[s];
         sgrp.position.set(post.x, 0, post.z);
         scene.add(sgrp);
-        seekers.push({ grp: sgrp, pos: { x: post.x, z: post.z }, face: Math.PI * 0.75, target: null, meter: 0,
+        seekers.push({ grp: sgrp, pos: { x: post.x, z: post.z }, face: Math.PI * 0.75, target: null, meter: 0, idx: s + 1,
                        pauseT: 0, state: 'patrol', chaseT: 0, lostT: 0, coolT: 0, wp: null,
                        speed: 4.5 + gi * 0.02, scanDir: 1, moving: false });
     }
+    events = [];
     phase = 'hide'; phaseT = HIDE_TIME; playerMeter = 0; camoTime = 0; seekElapsed = 0;
     wasChased = false; paused = false; lastTick = -1;
     camYaw = playerFace + Math.PI;
@@ -609,12 +617,13 @@ function loseMap() {
     SFX.lose();
     showOverlay('CAUGHT!', 'The seeker got you. Match your colour to the ground and stay still.', 0, false);
 }
-function catchHider(h) {
+function catchHider(h, sk) {
     h.caught = true; h.state = 'caught';
     scene.remove(h.grp);
     hidersAlive--;
     $('hud-hiders').textContent = 'Hiders: ' + (hidersAlive + 1);
-    banner('A hider was caught! ' + (hidersAlive + 1) + ' left', 1300);
+    logEvent('Seeker ' + (sk ? sk.idx : '?') + ' caught Hider ' + h.idx);
+    banner('Hider ' + h.idx + ' was caught! ' + (hidersAlive + 1) + ' hiders left', 1300);
 }
 
 /* ---------------- UI ---------------- */
@@ -628,6 +637,8 @@ function showScreen(name) {
         $('btn-color').style.display = 'none';
         $('minimap').style.display = 'none';
         $('color-panel').classList.add('hidden');
+        $('bigmap').classList.add('hidden');
+        bigMapOpen = false;
         $('hint').classList.add('hidden');
         $('overlay').classList.add('hidden');
         screen = name;
@@ -739,37 +750,132 @@ document.addEventListener('visibilitychange', function () {
     }
 });
 
-/* ---------------- minimap ---------------- */
+/* ---------------- maps (mini + big) ---------------- */
 var mmCtx = $('minimap').getContext('2d');
-function drawMinimap() {
+var bmCtx = $('bigmap-canvas').getContext('2d');
+var bigMapOpen = false, bigMapWasPaused = false, bmTimer = 0;
+function drawMapTo(ctx, S, detailed) {
     if (!map) return;
-    var S = 264, k = S / L.WORLD;
-    mmCtx.fillStyle = '#1E2B1A';
-    mmCtx.fillRect(0, 0, S, S);
+    var k = S / L.WORLD;
+    ctx.fillStyle = '#1E2B1A';
+    ctx.fillRect(0, 0, S, S);
     map.zones.forEach(function (z) {
         if (z.name === 'Ground') return;
-        mmCtx.fillStyle = z.color;
-        mmCtx.globalAlpha = 0.55;
-        mmCtx.fillRect((z.x - z.w / 2 + L.HALF) * k, (z.z - z.d / 2 + L.HALF) * k, z.w * k, z.d * k);
+        ctx.fillStyle = z.color;
+        ctx.globalAlpha = 0.55;
+        ctx.fillRect((z.x - z.w / 2 + L.HALF) * k, (z.z - z.d / 2 + L.HALF) * k, z.w * k, z.d * k);
     });
-    mmCtx.globalAlpha = 1;
-    mmCtx.fillStyle = 'rgba(245,238,220,0.9)';
-    map.houses.forEach(function (h) { mmCtx.fillRect((h.x - h.w / 2 + L.HALF) * k, (h.z - h.d / 2 + L.HALF) * k, h.w * k, h.d * k); });
-    mmCtx.fillStyle = '#F4D03F';
-    mmCtx.fillRect((map.base.x - 5 + L.HALF) * k, (map.base.z - 5 + L.HALF) * k, 10 * k, 10 * k);
-    function dot(x, z, r, fill, stroke) {
-        mmCtx.beginPath(); mmCtx.arc((x + L.HALF) * k, (z + L.HALF) * k, r, 0, 7);
-        mmCtx.fillStyle = fill; mmCtx.fill();
-        if (stroke) { mmCtx.lineWidth = 2; mmCtx.strokeStyle = stroke; mmCtx.stroke(); }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(245,238,220,0.9)';
+    map.houses.forEach(function (h) { ctx.fillRect((h.x - h.w / 2 + L.HALF) * k, (h.z - h.d / 2 + L.HALF) * k, h.w * k, h.d * k); });
+    ctx.fillStyle = '#F4D03F';
+    ctx.fillRect((map.base.x - 5 + L.HALF) * k, (map.base.z - 5 + L.HALF) * k, 10 * k, 10 * k);
+    if (detailed) {
+        ctx.fillStyle = '#7A2E0E'; ctx.font = 'bold ' + Math.round(S * 0.03) + 'px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('BASE', (map.base.x + L.HALF) * k, (map.base.z - 7 + L.HALF) * k);
     }
-    hiders.forEach(function (h) { if (!h.caught) dot(h.pos.x, h.pos.z, 4.5, h.safe ? '#A9CCE3' : '#58D68D'); });
-    seekers.forEach(function (s) { dot(s.pos.x, s.pos.z, 5.5, s.state === 'chase' ? '#FF1744' : '#E74C3C', '#FFFFFF'); });
-    dot(playerPos.x, playerPos.z, 6, '#FFFFFF', '#0B7A55');
-    mmCtx.beginPath();
-    mmCtx.moveTo((playerPos.x + L.HALF) * k, (playerPos.z + L.HALF) * k);
-    mmCtx.lineTo((playerPos.x + Math.sin(playerFace) * 7 + L.HALF) * k, (playerPos.z + Math.cos(playerFace) * 7 + L.HALF) * k);
-    mmCtx.lineWidth = 2.5; mmCtx.strokeStyle = '#FFFFFF'; mmCtx.stroke();
+    function dot(x, z, r, fill, stroke) {
+        ctx.beginPath(); ctx.arc((x + L.HALF) * k, (z + L.HALF) * k, r, 0, 7);
+        ctx.fillStyle = fill; ctx.fill();
+        if (stroke) { ctx.lineWidth = Math.max(2, S * 0.008); ctx.strokeStyle = stroke; ctx.stroke(); }
+    }
+    function label(x, z, txt, dy) {
+        ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold ' + Math.round(S * 0.032) + 'px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(txt, (x + L.HALF) * k, (z + L.HALF) * k + dy);
+    }
+    var pr = detailed ? S * 0.021 : S * 0.03, hr = detailed ? S * 0.017 : S * 0.023, sr = detailed ? S * 0.019 : S * 0.027;
+    hiders.forEach(function (h) {
+        if (h.caught) return;
+        dot(h.pos.x, h.pos.z, hr, h.safe ? '#A9CCE3' : '#58D68D');
+        if (detailed) label(h.pos.x, h.pos.z, String(h.idx), -hr - 4);
+    });
+    seekers.forEach(function (s) {
+        // facing tick so you can see which way each seeker looks
+        ctx.beginPath();
+        ctx.moveTo((s.pos.x + L.HALF) * k, (s.pos.z + L.HALF) * k);
+        ctx.lineTo((s.pos.x + Math.sin(s.face) * 9 + L.HALF) * k, (s.pos.z + Math.cos(s.face) * 9 + L.HALF) * k);
+        ctx.lineWidth = Math.max(2, S * 0.007); ctx.strokeStyle = 'rgba(255,80,80,0.8)'; ctx.stroke();
+        dot(s.pos.x, s.pos.z, sr, s.state === 'chase' ? '#FF1744' : '#E74C3C', '#FFFFFF');
+        if (detailed) label(s.pos.x, s.pos.z, 'S' + s.idx, -sr - 4);
+    });
+    dot(playerPos.x, playerPos.z, pr, '#FFFFFF', '#0B7A55');
+    ctx.beginPath();
+    ctx.moveTo((playerPos.x + L.HALF) * k, (playerPos.z + L.HALF) * k);
+    ctx.lineTo((playerPos.x + Math.sin(playerFace) * 7 + L.HALF) * k, (playerPos.z + Math.cos(playerFace) * 7 + L.HALF) * k);
+    ctx.lineWidth = Math.max(2, S * 0.009); ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+    if (detailed) label(playerPos.x, playerPos.z, 'YOU', -pr - 5);
+    if (!detailed) {
+        ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.font = 'bold ' + Math.round(S * 0.075) + 'px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('LIVE MAP — TAP', S / 2, S * 0.1);
+    }
 }
+function seekerStatus(sk) {
+    if (sk.state === 'chase' && sk.target) return 'CHASING ' + (sk.target.isPlayer ? 'YOU!' : 'Hider ' + sk.target.idx);
+    if (sk.target && sk.meter > 25) return 'suspicious — watching ' + (sk.target.isPlayer ? 'YOU' : 'Hider ' + sk.target.idx);
+    return 'searching…';
+}
+function renderMapStatus() {
+    var rows = '';
+    rows += '<div class="st-row"><span class="dot" style="background:#fff"></span><b>YOU</b>&nbsp;— ' +
+        (phase === 'hide' ? 'hiding time' : (playerBlended() ? 'blended ✓' : 'EXPOSED — colour does not match!')) + '</div>';
+    hiders.forEach(function (h) {
+        var st = h.caught ? 'CAUGHT by a seeker' : h.safe ? 'SAFE at BASE' :
+                 phase === 'hide' ? (h.state === 'hidden' ? 'hidden' : 'running to a hiding spot…') :
+                 (h.state === 'flee' ? 'RUNNING from a seeker!' : (h.blended ? 'hidden (blended)' : 'hidden (exposed!)'));
+        rows += '<div class="st-row"><span class="dot" style="background:' + (h.caught ? '#666' : h.safe ? '#A9CCE3' : '#58D68D') + '"></span><b>Hider ' + h.idx + '</b>&nbsp;— ' + st + '</div>';
+    });
+    seekers.forEach(function (s) {
+        rows += '<div class="st-row"><span class="dot" style="background:#E74C3C"></span><b>Seeker ' + s.idx + '</b>&nbsp;— ' + seekerStatus(s) + '</div>';
+    });
+    if (events.length) {
+        rows += '<div style="margin-top:8px;opacity:.85"><b>Latest:</b><br>' + events.map(function (e) { return '• ' + e; }).join('<br>') + '</div>';
+    }
+    $('map-status').innerHTML = rows;
+}
+function openBigMap() {
+    if (screen !== 'game') return;
+    bigMapWasPaused = paused;
+    paused = true;
+    bigMapOpen = true;
+    $('color-panel').classList.add('hidden');
+    $('copybar').classList.add('hidden');
+    $('bigmap').classList.remove('hidden');
+    drawMapTo(bmCtx, 600, true);
+    renderMapStatus();
+}
+function closeBigMap() {
+    bigMapOpen = false;
+    $('bigmap').classList.add('hidden');
+    if (phase !== 'won' && phase !== 'lost') paused = bigMapWasPaused;
+}
+$('minimap').addEventListener('click', openBigMap);
+$('btn-closemap').addEventListener('click', closeBigMap);
+var copyTarget = null;
+function bigMapTap(clientX, clientY) {
+    var cv = $('bigmap-canvas');
+    var r = cv.getBoundingClientRect();
+    var wx = ((clientX - r.left) / r.width) * L.WORLD - L.HALF;
+    var wz = ((clientY - r.top) / r.height) * L.WORLD - L.HALF;
+    var z = L.zoneAt(map, wx, wz);
+    copyTarget = z;
+    $('copy-swatch').style.background = z.color;
+    $('copy-text').innerHTML = 'Copy the colour of <b>' + z.name + '</b> here?';
+    $('copybar').classList.remove('hidden');
+}
+$('bigmap-canvas').addEventListener('touchstart', function (e) {
+    e.preventDefault();
+    var t = e.changedTouches[0];
+    bigMapTap(t.clientX, t.clientY);
+}, { passive: false });
+$('bigmap-canvas').addEventListener('mousedown', function (e) { bigMapTap(e.clientX, e.clientY); });
+$('btn-copy-color').addEventListener('click', function () {
+    if (!copyTarget) return;
+    applyPlayerColor(copyTarget.color, copyTarget.tex);
+    SFX.paint();
+    $('copy-text').innerHTML = 'Copied! You are now this colour.';
+    setTimeout(function () { $('copybar').classList.add('hidden'); }, 900);
+});
+$('btn-copy-cancel').addEventListener('click', function () { $('copybar').classList.add('hidden'); });
 
 /* ---------------- touch input ---------------- */
 var joyVec = { x: 0, y: 0 };
@@ -858,7 +964,7 @@ function updateHiders(dt) {
         h.moving = false;
         if (phase === 'hide') {
             if (h.state === 'goto') {
-                if (moveToward(h, h.spot.x, h.spot.z, 7.6, dt)) { h.state = 'hidden'; h.face = Math.random() * 6.28; }
+                if (moveToward(h, h.spot.x, h.spot.z, 7.6, dt)) { h.state = 'hidden'; h.face = Math.random() * 6.28; paintHider(h); }
             }
         } else if (phase === 'seek') {
             var chaser = null;
@@ -871,10 +977,10 @@ function updateHiders(dt) {
                 if (L.dist2d(h.pos.x, h.pos.z, map.base.x, map.base.z) < 20) { tx = map.base.x; tz = map.base.z; }
                 else { tx = h.pos.x + Math.sin(away) * 14; tz = h.pos.z + Math.cos(away) * 14; }
                 moveToward(h, tx, tz, 8.2, dt);
-                if (inBase(h.pos.x, h.pos.z)) { h.safe = true; h.state = 'safe'; }
+                if (inBase(h.pos.x, h.pos.z)) { h.safe = true; h.state = 'safe'; logEvent('Hider ' + h.idx + ' reached BASE — safe!'); }
             } else if (h.state === 'flee') { h.state = 'goto'; }
             else if (h.state === 'goto') {
-                if (moveToward(h, h.spot.x, h.spot.z, 7.2, dt)) h.state = 'hidden';
+                if (moveToward(h, h.spot.x, h.spot.z, 7.2, dt)) { h.state = 'hidden'; paintHider(h); }
             }
         }
         h.blended = L.colorsClose(h.color, L.zoneAt(map, h.pos.x, h.pos.z).color);
@@ -913,7 +1019,8 @@ function updateSeekers(dt) {
                 if (best.isPlayer) playerMeter = Math.max(playerMeter, sk.meter);
                 if (sk.meter >= 100) {
                     sk.state = 'chase'; sk.chaseT = 6; sk.lostT = 0;
-                    if (best.isPlayer) { wasChased = true; SFX.spot(); banner('SPOTTED! RUN TO BASE!', 1200); }
+                    if (best.isPlayer) { wasChased = true; SFX.spot(); banner('SPOTTED! RUN TO BASE!', 1200); logEvent('Seeker ' + sk.idx + ' spotted YOU!'); }
+                    else logEvent('Seeker ' + sk.idx + ' is chasing Hider ' + best.idx);
                 }
             } else {
                 sk.meter = Math.max(0, sk.meter - 26 * dt);
@@ -935,7 +1042,7 @@ function updateSeekers(dt) {
                 if (L.losBlocked(map.walls, sk.pos.x, sk.pos.z, tgt.pos.x, tgt.pos.z)) sk.lostT += dt; else sk.lostT = 0;
                 if (dP < 1.7) {
                     if (tgt.isPlayer) { loseMap(); }
-                    else { catchHider(tgt); sk.state = 'patrol'; sk.target = null; sk.meter = 0; sk.coolT = 2.5; }
+                    else { catchHider(tgt, sk); sk.state = 'patrol'; sk.target = null; sk.meter = 0; sk.coolT = 2.5; }
                 } else if (sk.chaseT <= 0 || sk.lostT > 1.6) {
                     sk.state = 'patrol'; sk.target = null; sk.meter = 30; sk.coolT = 2;
                 }
@@ -1047,15 +1154,19 @@ function loop() {
         updateCamera(dt);
         updateWorldFx(dt);
         mmTimer -= dt;
-        if (mmTimer <= 0) { drawMinimap(); mmTimer = 0.12; }
+        if (mmTimer <= 0) { drawMapTo(mmCtx, 264, false); mmTimer = 0.12; }
+    }
+    if (bigMapOpen) {
+        bmTimer -= dt;
+        if (bmTimer <= 0) { drawMapTo(bmCtx, 600, true); renderMapStatus(); bmTimer = 0.3; }
     }
     renderer.render(scene, camera);
 }
 /* title-screen backdrop */
 map = L.genMap(0, 0);
 buildWorld(map);
-player = makePerson(map.theme.ground, '#0B7A55', {});
-setBodySurface(player, map.theme.ground, map.theme.groundTex);
+player = makePerson(WHITE);
+setBodySurface(player, WHITE, 'flat');
 player.position.set(map.spawn.x, 0, map.spawn.z);
 scene.add(player);
 playerPos = { x: map.spawn.x, z: map.spawn.z };
