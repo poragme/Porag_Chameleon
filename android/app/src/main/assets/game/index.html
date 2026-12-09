@@ -71,6 +71,13 @@
   #copy-swatch { width:34px; height:34px; border-radius:8px; border:2px solid #fff; flex:none; }
   #btn-copy-color { background:#0B7A55; color:#fff; border:none; border-radius:9px; padding:9px 18px; font-weight:700; font-size:15px; cursor:pointer; }
   #btn-copy-cancel { background:rgba(255,255,255,.15); color:#fff; border:none; border-radius:9px; padding:9px 14px; font-size:15px; cursor:pointer; }
+  /* tap-to-copy bar in the game view */
+  #tap-copy { position:fixed; left:50%; bottom:128px; transform:translateX(-50%); z-index:65;
+              background:rgba(12,18,12,.94); border:1px solid rgba(255,255,255,.35); border-radius:12px;
+              padding:9px 12px; display:flex; align-items:center; gap:10px; color:#fff; font-size:15px; }
+  #tap-swatch { width:32px; height:32px; border-radius:8px; border:2px solid #fff; flex:none; }
+  #btn-tap-copy { background:#0B7A55; color:#fff; border:none; border-radius:9px; padding:9px 18px; font-weight:700; font-size:15px; cursor:pointer; }
+  #btn-tap-cancel { background:rgba(255,255,255,.15); color:#fff; border:none; border-radius:9px; padding:9px 13px; font-size:15px; cursor:pointer; }
   /* colour picker panel */
   #color-panel { position:fixed; left:50%; bottom:14px; transform:translateX(-50%); z-index:70; width:min(560px, 94vw);
                  background:rgba(12,18,12,.94); border:1px solid rgba(255,255,255,.25); border-radius:16px;
@@ -124,6 +131,13 @@
   </div>
 </div>
 
+<div id="tap-copy" class="hidden">
+  <div id="tap-swatch"></div>
+  <div style="flex:1;">Copy this colour?</div>
+  <button id="btn-tap-copy">COPY</button>
+  <button id="btn-tap-cancel">✕</button>
+</div>
+
 <div id="bigmap" class="screen hidden">
   <h1>LIVE MAP</h1>
   <div class="sub">White = you · Green = your friends · Red = seekers.<br>Tap anywhere on the map to copy that place's colour.</div>
@@ -144,7 +158,7 @@
   <div class="howto">
     <b>How to play</b><br>
     1. You start out plain <b>white</b>. You get 20 seconds to hide in a big village map with real houses.<br>
-    2. Stand on a floor, road or carpet and tap <b>PAINT</b> — or use a paint pot — to copy its colour over your whole body.<br>
+    2. Stand on a floor, road or carpet and tap <b>PAINT</b> — or use a paint pot — to copy its colour over your whole body. You can also <b>tap any place you see</b> (a wall, a roof, a bush…) and copy its colour.<br>
     3. Tap <b>COLOUR</b> to choose any colour yourself. Near-matching colours still blend!<br>
     4. The <b>map at the top-right</b> shows everyone live: white = you, green = your 7 friends, red = the 3 seekers. <b>Tap the map</b> for a big view: who is caught, what each seeker is doing — and tap any place there to copy its colour.<br>
     5. Spotted? Run! Reach the <b>BASE</b> pad before the seeker catches you. Survive to win. 50 maps to beat.

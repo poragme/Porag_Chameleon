@@ -42,6 +42,8 @@ const THREE = {
     DirectionalLight: class extends Obj3 { constructor() { super(); this.shadow = { mapSize: { set() {} }, camera: {} }; this.target = new Obj3(); } },
     PointLight: class extends Obj3 {},
     Object3D: Obj3,
+    Raycaster: class { setFromCamera() {} intersectObjects() { return []; } },
+    Sprite: class extends Obj3 {}, SpriteMaterial: class extends Mat {},
     InstancedMesh: class extends Obj3 { constructor() { super(); this.isInstancedMesh = true; this.instanceColor = null; } setMatrixAt() {} setColorAt() {} },
     CanvasTexture: class extends Tex {}, RepeatWrapping: 1,
     MeshLambertMaterial: Mat, MeshBasicMaterial: Mat,

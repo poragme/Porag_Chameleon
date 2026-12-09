@@ -215,10 +215,10 @@ var clouds = [];
 })();
 
 /* ---------------- world building ---------------- */
-var worldGroup = null, roofFades = [], potTops = [], doorPivots = [];
+var worldGroup = null, roofFades = [], potTops = [], doorPivots = [], paintables = [];
 function buildWorld(map) {
     if (worldGroup) { scene.remove(worldGroup); }
-    worldGroup = new THREE.Group(); roofFades = []; potTops = []; doorPivots = [];
+    worldGroup = new THREE.Group(); roofFades = []; potTops = []; doorPivots = []; paintables = [];
     var T = map.theme, night = map.themeIdx === 4;
     skyMesh.material.map = night ? SKY_NIGHT : SKY_DAY;
     skyMesh.material.needsUpdate = true;
@@ -229,11 +229,17 @@ function buildWorld(map) {
     map.zones.forEach(function (z, i) {
         var rep = Math.max(1, Math.round(Math.max(z.w, z.d) / 9));
         var tex = z.name === 'Road' ? 'road' : z.tex;
-        worldGroup.add(groundPlane(z.w, z.d, mat(tex, z.color, rep, rep), z.x, 0.01 + i * 0.004, z.z));
+        var gp = groundPlane(z.w, z.d, mat(tex, z.color, rep, rep), z.x, 0.01 + i * 0.004, z.z);
+        gp.userData.paint = { color: z.color, tex: z.tex, name: z.name };
+        paintables.push(gp);
+        worldGroup.add(gp);
     });
     // base: flat yellow border under the pad + flag
     var b = map.base;
-    worldGroup.add(groundPlane(b.w + 1.6, b.d + 1.6, solidMat('#F4D03F'), b.x, 0.012, b.z));
+    var bp = groundPlane(b.w + 1.6, b.d + 1.6, solidMat('#F4D03F'), b.x, 0.012, b.z);
+    bp.userData.paint = { color: '#F4D03F', tex: 'flat', name: 'Base' };
+    paintables.push(bp);
+    worldGroup.add(bp);
     var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 5.4, 6), solidMat('#ECF0F1'));
     pole.position.set(b.x, 2.7, b.z); worldGroup.add(pole);
     var flagShape = new THREE.Shape(); flagShape.moveTo(0, 0); flagShape.lineTo(2.4, -0.65); flagShape.lineTo(0, -1.3); flagShape.lineTo(0, 0);
@@ -242,7 +248,10 @@ function buildWorld(map) {
     // walls & furniture
     map.walls.forEach(function (o) {
         var texKind = o.kind === 'wall' ? 'wall' : 'wood';
-        worldGroup.add(box(o.w, o.h, o.d, mat(texKind, o.color, Math.max(1, Math.round(o.w / 5)), 1), o.x, o.h / 2, o.z));
+        var wm = box(o.w, o.h, o.d, mat(texKind, o.color, Math.max(1, Math.round(o.w / 5)), 1), o.x, o.h / 2, o.z);
+        wm.userData.paint = { color: o.color, tex: texKind, name: o.kind === 'wall' ? 'Wall' : 'Wood' };
+        paintables.push(wm);
+        worldGroup.add(wm);
         if (o.kind === 'table' || o.kind === 'bed') {
             worldGroup.add(box(o.w * 0.94, 0.18, o.d * 0.94, solidMat(o.kind === 'bed' ? '#F5F0E6' : '#8A6B42'), o.x, o.h + 0.09, o.z));
         }
@@ -257,10 +266,15 @@ function buildWorld(map) {
     map.houses.forEach(function (h) {
         var g = new THREE.Group();
         var slabMat = mat('roof', h.roof, 3, 3).clone();
-        g.add(box(h.w + 1.6, 0.42, h.d + 1.6, slabMat, 0, 3.65, 0));
+        var slab = box(h.w + 1.6, 0.42, h.d + 1.6, slabMat, 0, 3.65, 0);
+        slab.userData.paint = { color: h.roof, tex: 'roof', name: 'Roof' };
+        paintables.push(slab);
+        g.add(slab);
         var coneMat = mat('roof', h.roof, 3, 2).clone();
         var cone = new THREE.Mesh(new THREE.ConeGeometry(1, 2.8, 4), coneMat);
         cone.scale.set(h.w * 0.74, 1, h.d * 0.74); cone.rotation.y = Math.PI / 4; cone.position.y = 5.25;
+        cone.userData.paint = { color: h.roof, tex: 'roof', name: 'Roof' };
+        paintables.push(cone);
         g.add(cone);
         var chimMat = mat('brick', '#9A5A48', 1, 1).clone();
         g.add(box(1.1, 1.6, 1.1, chimMat, h.w * 0.28, 5.4, 0));
@@ -325,11 +339,20 @@ function buildWorld(map) {
     map.trees.forEach(function (tr, i) {
         var g = new THREE.Group();
         var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.45, 2.4, 6), trunkM);
-        trunk.position.y = 1.2; g.add(trunk);
+        trunk.position.y = 1.2;
+        trunk.userData.paint = { color: '#6E4A2A', tex: 'wood', name: 'Tree trunk' };
+        paintables.push(trunk);
+        g.add(trunk);
         var s1 = new THREE.Mesh(new THREE.IcosahedronGeometry(2.3, 0), i % 2 ? leafA : leafB);
-        s1.position.y = 4.1; g.add(s1);
+        s1.position.y = 4.1;
+        s1.userData.paint = { color: '#3E7A2E', tex: 'grass', name: 'Leaves' };
+        paintables.push(s1);
+        g.add(s1);
         var s2 = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 0), i % 2 ? leafB : leafA);
-        s2.position.set(0.9, 5.2, 0.4); g.add(s2);
+        s2.position.set(0.9, 5.2, 0.4);
+        s2.userData.paint = { color: '#4C8C3A', tex: 'grass', name: 'Leaves' };
+        paintables.push(s2);
+        g.add(s2);
         g.position.set(tr.x, 0, tr.z);
         worldGroup.add(g);
     });
@@ -342,6 +365,8 @@ function buildWorld(map) {
         map.trees.push({ x: bx, z: bz, r: 0.85 });
         var bm = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95 + Math.random() * 0.4, 0), bushM);
         bm.position.set(bx, 0.75, bz); bm.scale.y = 0.8;
+        bm.userData.paint = { color: '#356B26', tex: 'grass', name: 'Bush' };
+        paintables.push(bm);
         worldGroup.add(bm);
     }
     // grass tufts + flowers (instanced, ground zones only)
@@ -410,7 +435,10 @@ function buildWorld(map) {
     // perimeter hedge
     var hedgeM = mat('grass', '#3E6B2A', 30, 1);
     [[0, -L.HALF - 1, L.WORLD + 4, 2], [0, L.HALF + 1, L.WORLD + 4, 2], [-L.HALF - 1, 0, 2, L.WORLD + 4], [L.HALF + 1, 0, 2, L.WORLD + 4]].forEach(function (e) {
-        worldGroup.add(box(e[2], 2.4, e[3], hedgeM, e[0], 1.2, e[1]));
+        var hm = box(e[2], 2.4, e[3], hedgeM, e[0], 1.2, e[1]);
+        hm.userData.paint = { color: '#3E6B2A', tex: 'grass', name: 'Hedge' };
+        paintables.push(hm);
+        worldGroup.add(hm);
     });
     applyShadows(worldGroup);
     scene.add(worldGroup);
@@ -470,6 +498,25 @@ function addMarker(grp, color) {
     grp.add(m);
     return m;
 }
+/* big floating name label, visible THROUGH walls — you see everyone LIVE */
+function addLabel(grp, text, bg) {
+    var c = document.createElement('canvas'); c.width = 256; c.height = 64;
+    var g = c.getContext('2d');
+    g.fillStyle = bg;
+    g.beginPath();
+    if (g.roundRect) g.roundRect(28, 6, 200, 52, 14); else g.rect(28, 6, 200, 52);
+    g.fill();
+    g.fillStyle = '#FFFFFF';
+    g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(text, 128, 34);
+    var tex = new THREE.CanvasTexture(c);
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+    sp.scale.set(5.2, 1.3, 1);
+    sp.position.y = 4.15;
+    sp.renderOrder = 1000;
+    grp.add(sp);
+    return sp;
+}
 function animatePerson(grp, moving, dt, speed) {
     var u = grp.userData, lm = u.limbs;
     if (moving) u.walk += dt * (4 + (speed || 5) * 1.15);
@@ -480,7 +527,7 @@ function animatePerson(grp, moving, dt, speed) {
     lm.lArm.rotation.x += (-s * 0.8 - lm.lArm.rotation.x) * ease;
     lm.rArm.rotation.x += (s * 0.8 - lm.rArm.rotation.x) * ease;
 }
-function makeSeeker() {
+function makeSeeker(idx) {
     var g = makePerson('#C62828');
     setBodySurface(g, '#C62828', 'flat');
     var coneMat = new THREE.MeshBasicMaterial({ color: 0xFFEC9E, transparent: true, opacity: 0.15, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
@@ -492,12 +539,14 @@ function makeSeeker() {
     g.userData.cone = cone;
     g.userData.limbs.rArm.add(box(0.15, 0.15, 0.5, solidMat('#F4D03F'), 0, -0.85, 0.25));
     addMarker(g, '#FF1744');
+    addLabel(g, 'SEEKER ' + (idx + 1), '#C62828');
     return g;
 }
 function makeHider(i) {
     var g = makePerson(WHITE);
     setBodySurface(g, WHITE, 'flat');
     addMarker(g, '#2ECC71');
+    addLabel(g, 'HIDER ' + (i + 1), '#1E8449');
     return g;
 }
 function paintHider(h) {
@@ -554,7 +603,7 @@ function startMap(gi) {
     hidersAlive = 7;
     seekers = [];
     for (var s = 0; s < 3; s++) {
-        var sgrp = makeSeeker();
+        var sgrp = makeSeeker(s);
         var post = map.posts[s];
         sgrp.position.set(post.x, 0, post.z);
         scene.add(sgrp);
@@ -637,6 +686,7 @@ function showScreen(name) {
         $('btn-color').style.display = 'none';
         $('minimap').style.display = 'none';
         $('color-panel').classList.add('hidden');
+        $('tap-copy').classList.add('hidden');
         $('bigmap').classList.add('hidden');
         bigMapOpen = false;
         $('hint').classList.add('hidden');
@@ -849,6 +899,7 @@ function closeBigMap() {
     if (phase !== 'won' && phase !== 'lost') paused = bigMapWasPaused;
 }
 $('minimap').addEventListener('click', openBigMap);
+$('minimap').addEventListener('touchstart', function (e) { e.preventDefault(); openBigMap(); }, { passive: false });
 $('btn-closemap').addEventListener('click', closeBigMap);
 var copyTarget = null;
 function bigMapTap(clientX, clientY) {
@@ -873,7 +924,7 @@ $('btn-copy-color').addEventListener('click', function () {
     applyPlayerColor(copyTarget.color, copyTarget.tex);
     SFX.paint();
     $('copy-text').innerHTML = 'Copied! You are now this colour.';
-    setTimeout(function () { $('copybar').classList.add('hidden'); }, 900);
+    setTimeout(function () { $('copybar').classList.add('hidden'); closeBigMap(); banner('Colour copied!', 900); }, 650);
 });
 $('btn-copy-cancel').addEventListener('click', function () { $('copybar').classList.add('hidden'); });
 
@@ -887,7 +938,10 @@ function onDown(x, y, id) {
     if (x < window.innerWidth * 0.45 && joyId === null) {
         joyId = id; joyAnchor = { x: x, y: y };
         stickEl.style.left = (x - 62) + 'px'; stickEl.style.top = (y - 62) + 'px'; stickEl.style.bottom = 'auto';
-    } else if (camId === null) { camId = id; camLast = { x: x, y: y }; }
+    } else if (camId === null) {
+        camId = id; camLast = { x: x, y: y };
+        tapCand = { id: id, x: x, y: y, t: performance.now() };
+    }
 }
 function onMove(x, y, id) {
     if (id === joyId && joyAnchor) {
@@ -897,6 +951,7 @@ function onMove(x, y, id) {
         joyVec.x = dx / max; joyVec.y = dy / max;
         setKnob(dx, dy);
     } else if (id === camId && camLast) {
+        if (tapCand && (Math.abs(x - tapCand.x) > 16 || Math.abs(y - tapCand.y) > 16)) tapCand = null;
         camYaw -= (x - camLast.x) * 0.0052;
         camPitch = L.clamp(camPitch + (y - camLast.y) * 0.003, 0.14, 1.05);
         camLast = { x: x, y: y };
@@ -904,8 +959,39 @@ function onMove(x, y, id) {
 }
 function onUp(id) {
     if (id === joyId) { joyId = null; joyAnchor = null; joyVec.x = 0; joyVec.y = 0; setKnob(0, 0); stickEl.style.left = '26px'; stickEl.style.top = 'auto'; stickEl.style.bottom = '26px'; }
-    if (id === camId) { camId = null; camLast = null; }
+    if (id === camId) {
+        camId = null; camLast = null;
+        if (tapCand && tapCand.id === id && performance.now() - tapCand.t < 300) handleTap(tapCand.x, tapCand.y);
+        tapCand = null;
+    }
 }
+/* tap a place in the 3D view -> option to copy ITS colour */
+var tapCand = null, tapPaint = null;
+var raycaster = new THREE.Raycaster();
+function handleTap(px, py) {
+    if (screen !== 'game' || paused || !map) return;
+    var ndc = { x: (px / window.innerWidth) * 2 - 1, y: -(py / window.innerHeight) * 2 + 1 };
+    raycaster.setFromCamera(ndc, camera);
+    var hits = raycaster.intersectObjects(paintables, false);
+    if (hits.length && hits[0].object.userData.paint) {
+        tapPaint = hits[0].object.userData.paint;
+        $('tap-swatch').style.background = tapPaint.color;
+        $('tap-copy').querySelector('div:nth-child(2)').textContent = 'Copy ' + tapPaint.name + ' colour?';
+        $('tap-copy').classList.remove('hidden');
+        clearTimeout(handleTap._t);
+        handleTap._t = setTimeout(function () { $('tap-copy').classList.add('hidden'); }, 4500);
+    } else {
+        $('tap-copy').classList.add('hidden');
+    }
+}
+$('btn-tap-copy').addEventListener('click', function () {
+    if (!tapPaint) return;
+    applyPlayerColor(tapPaint.color, tapPaint.tex);
+    SFX.paint();
+    $('tap-copy').classList.add('hidden');
+    banner('Colour copied!', 900);
+});
+$('btn-tap-cancel').addEventListener('click', function () { $('tap-copy').classList.add('hidden'); });
 var cvs = renderer.domElement;
 cvs.addEventListener('touchstart', function (e) { e.preventDefault(); for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i]; onDown(t.clientX, t.clientY, t.identifier); } }, { passive: false });
 cvs.addEventListener('touchmove', function (e) { e.preventDefault(); for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i]; onMove(t.clientX, t.clientY, t.identifier); } }, { passive: false });
