@@ -36,9 +36,14 @@ const THREE = {
     HemisphereLight: class extends Obj3 {}, DirectionalLight: class extends Obj3 {},
     CanvasTexture: class extends Tex {}, RepeatWrapping: 1,
     MeshLambertMaterial: Mat, MeshBasicMaterial: Mat,
-    BoxGeometry: class {}, PlaneGeometry: class {}, CircleGeometry: class {},
-    CylinderGeometry: class {}, ConeGeometry: class {}, IcosahedronGeometry: class {},
-    SphereGeometry: class {}, ShapeGeometry: class {},
+    BoxGeometry: class { constructor() { this.parameters = { height: 1 }; } },
+    PlaneGeometry: class { constructor() { this.parameters = { height: 1 }; } },
+    CircleGeometry: class { constructor() { this.parameters = { height: 1 }; } },
+    CylinderGeometry: class { constructor() { this.parameters = { height: 1 }; } },
+    ConeGeometry: class { constructor() { this.parameters = { height: 1 }; } },
+    IcosahedronGeometry: class { constructor() { this.parameters = { height: 1 }; } },
+    SphereGeometry: class { constructor() { this.parameters = { height: 1 }; } },
+    ShapeGeometry: class { constructor() { this.parameters = { height: 1 }; } },
     Shape: class { moveTo() {} lineTo() {} },
     Group: Obj3, Mesh: class extends Obj3 { constructor(g, m) { super(); this.geometry = g; this.material = m; } }, Color: Color,
     Fog: class {}, Clock: class { constructor() { this.elapsedTime = 0; } getDelta() { this.elapsedTime += 0.016; return 0.016; } },
@@ -70,7 +75,8 @@ frames(5);
 st = sandbox.PoragGame.state();
 ok(st.screen === 'game' && st.phase === 'hide', 'map 1 starts in hide phase');
 ok(st.houses >= 5, 'map has houses: ' + st.houses);
-ok(st.seekers.length === 1, 'map 1 has 1 seeker');
+ok(st.seekers.length === 3, 'map 1 has 3 seekers');
+ok(st.hidersAlive === 7, 'map 1 has 7 AI hiders (8 with the player)');
 // paint: stand on the carpet of house 0? use a pot instead: teleport near first pot via map data not exposed;
 // use floor zone: teleport into house centre (floor) then paint
 sandbox.PoragGame.skipHide();
@@ -79,19 +85,21 @@ st = sandbox.PoragGame.state();
 ok(st.phase === 'seek', 'seek phase runs');
 const s0 = st.seekers[0];
 ok(s0.x !== 65 || s0.z !== -65, 'seeker patrols away from post: ' + JSON.stringify(s0));
-// run a full seek duration worth of frames in chunks to check win flow on map 0
-// (player stands at spawn/base area blended with ground colour)
-sandbox.PoragGame.setColor('#6FA84C');
+// win flow: hide inside house 0, painted the floor colour (walls block sight)
+const dh = sandbox.PoragGame.debugHouse();
+sandbox.PoragGame.setColor(dh.floor);
+sandbox.PoragGame.teleport(dh.x, dh.z);
 let won = false;
 for (let i = 0; i < 60 * 95; i++) { frames(1); if (sandbox.PoragGame.state().phase === 'won') { won = true; break; } if (sandbox.PoragGame.state().phase === 'lost') break; }
 st = sandbox.PoragGame.state();
 console.log('end state:', JSON.stringify(st));
 ok(won, 'player can win map 1 by surviving (or escaping)');
-// start a late map with 3 seekers
+// start a late map: still 3 seekers + 7 hiders
 sandbox.PoragGame.start(49);
 frames(10);
 st = sandbox.PoragGame.state();
 ok(st.seekers.length === 3, 'map 50 has 3 seekers');
+ok(st.hidersAlive === 7, 'map 50 has 7 AI hiders');
 ok(st.houses >= 5, 'map 50 has houses: ' + st.houses);
 console.log(fails === 0 ? 'ALL GAME SMOKE TESTS PASSED' : fails + ' FAILURES');
 process.exitCode = fails ? 1 : 0;
